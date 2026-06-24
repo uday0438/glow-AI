@@ -54,13 +54,22 @@ export const simulatedAuth = {
   }
 };
 
+const getAuthHeaders = () => {
+  const user = simulatedAuth.getCurrentUser();
+  const token = user ? (user as any).token : null;
+  return token ? { "Authorization": `Bearer ${token}` } : {};
+};
+
 export const simulatedFirestore = {
   // Sync wishlist array to cloud user space
   syncWishlist: async (userId: string, wishlist: string[]): Promise<void> => {
     try {
       const res = await fetch(`/api/users/${userId}/wishlist`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...getAuthHeaders()
+        },
         body: JSON.stringify({ wishlist })
       });
       if (!res.ok) throw new Error("Failed to sync wishlist to cloud");
@@ -75,7 +84,9 @@ export const simulatedFirestore = {
   // Fetch wishlist array from cloud user space
   getWishlist: async (userId: string): Promise<string[]> => {
     try {
-      const res = await fetch(`/api/users/${userId}/wishlist`);
+      const res = await fetch(`/api/users/${userId}/wishlist`, {
+        headers: getAuthHeaders()
+      });
       if (!res.ok) throw new Error("Failed to fetch wishlist from cloud");
       const wishlist = await res.json();
       localStorage.setItem(`glow_firestore_${userId}_wishlist`, JSON.stringify(wishlist));
@@ -92,7 +103,10 @@ export const simulatedFirestore = {
     try {
       const res = await fetch(`/api/users/${userId}/bookings`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...getAuthHeaders()
+        },
         body: JSON.stringify({ bookings })
       });
       if (!res.ok) throw new Error("Failed to sync bookings to cloud");
@@ -107,7 +121,9 @@ export const simulatedFirestore = {
   // Fetch bookings array from cloud user space
   getBookings: async (userId: string): Promise<any[]> => {
     try {
-      const res = await fetch(`/api/users/${userId}/bookings`);
+      const res = await fetch(`/api/users/${userId}/bookings`, {
+        headers: getAuthHeaders()
+      });
       if (!res.ok) throw new Error("Failed to fetch bookings from cloud");
       const bookings = await res.json();
       localStorage.setItem(`glow_firestore_${userId}_bookings`, JSON.stringify(bookings));

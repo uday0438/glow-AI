@@ -17,6 +17,14 @@ const port = process.env.PORT || 3001;
 // Enable large JSON payloads for base64 image uploads
 app.use(express.json({ limit: '10mb' }));
 
+// Add basic security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  next();
+});
+
 // Initialize Google GenAI
 const apiKey = process.env.GEMINI_API_KEY;
 let ai: GoogleGenAI | null = null;
@@ -72,6 +80,132 @@ const saveDb = async (data: any) => {
   }
   console.warn("WARNING: Could not write to db.json on any path (this is expected on read-only environments like Vercel). Changes will be kept in-memory for this session.");
 };
+
+// Helper to generate a secure random salt
+export const generateSalt = (): string => {
+  return crypto.randomBytes(16).toString('hex');
+};
+
+// Salted PBKDF2 Hashing helper
+export const hashPassword = (password: string, salt: string): string => {
+  return crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha256').toString('hex');
+};
+
+// Token Secret initialization
+export const TOKEN_SECRET = process.env.TOKEN_SECRET || crypto.randomBytes(32).toString('hex');
+
+// HMAC-based Token creation (JWT-like)
+export const signToken = (payload: any): string => {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const pay = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + 24 * 60 * 60 * 1000 })).toString('base64url'); // 24 hours
+  const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${pay}`).digest('base64url');
+  return `${header}.${pay}.${signature}`;
+};
+
+// HMAC-based Token verification (JWT-like)
+export const verifyToken = (token: string): any => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [header, pay, signature] = parts;
+    const expectedSignature = crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${pay}`).digest('base64url');
+    if (signature !== expectedSignature) return null;
+    
+    const decodedPayload = JSON.parse(Buffer.from(pay, 'base64url').toString('utf-8'));
+    if (decodedPayload.exp && Date.now() > decodedPayload.exp) {
+      return null; // Expired
+    }
+    return decodedPayload;
+  } catch (e) {
+    return null;
+  }
+};
+
+// Access Control Middleware (IDOR prevention)
+export const authenticateUser = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: "Access denied. No token provided." });
+  }
+  
+  const token = authHeader.split(' ')[1];
+  const decoded = verifyToken(token);
+  if (!decoded) {
+    return res.status(401).json({ error: "Invalid or expired token." });
+  }
+  
+  (req as any).user = decoded;
+  
+  // IDOR Protection: Make sure the token's user matches the requested route's userId
+  if (req.params.userId && req.params.userId !== decoded.uid) {
+    return res.status(403).json({ error: "Access denied. You can only access your own data." });
+  }
+  
+  next();
+};
+
+// Rate Limiting Interface and Implementation
+export interface RateLimitInfo {
+  count: number;
+  resetTime: number;
+}
+
+export const rateLimitStore = new Map<string, RateLimitInfo>();
+
+export const rateLimiter = (maxRequests: number, windowMs: number) => {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const ip = req.ip || req.headers['x-forwarded-for'] as string || 'unknown';
+    const now = Date.now();
+    
+    let info = rateLimitStore.get(ip);
+    if (!info || now > info.resetTime) {
+      info = {
+        count: 1,
+        resetTime: now + windowMs
+      };
+      rateLimitStore.set(ip, info);
+      return next();
+    }
+    
+    info.count++;
+    if (info.count > maxRequests) {
+      return res.status(429).json({ error: "Too many requests. Please try again later." });
+    }
+    
+    next();
+  };
+};
+
+// Prune expired rate limiters every 10 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, info] of rateLimitStore.entries()) {
+    if (now > info.resetTime) {
+      rateLimitStore.delete(ip);
+    }
+  }
+}, 10 * 60 * 1000);
+
+// Validation and sanitization helpers
+export const validateEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
+export const sanitizeInput = (text: string): string => {
+  if (typeof text !== 'string') return '';
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+};
+
+// Rate limiters for specific categories of routes
+const authLimiter = rateLimiter(20, 15 * 60 * 1000); // 20 requests per 15 mins
+const chatLimiter = rateLimiter(30, 15 * 60 * 1000); // 30 requests per 15 mins
+const imageLimiter = rateLimiter(10, 15 * 60 * 1000); // 10 requests per 15 mins
 
 // Read salons database from db.json
 const getSalonsData = async () => {
@@ -173,7 +307,7 @@ app.get('/api/predictions', async (req, res) => {
 });
 
 // POST chat messages to Gemini API
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', chatLimiter, async (req, res) => {
   try {
     const { messages } = req.body;
     if (!messages || !Array.isArray(messages)) {
@@ -218,7 +352,7 @@ app.post('/api/chat', async (req, res) => {
 });
 
 // POST selfie for facial structure & style simulation
-app.post('/api/simulate', async (req, res) => {
+app.post('/api/simulate', imageLimiter, async (req, res) => {
   try {
     const { image } = req.body;
     if (!image) {
@@ -299,7 +433,7 @@ app.post('/api/simulate', async (req, res) => {
 });
 
 // POST generate image style via Imagen 3 API
-app.post('/api/generate-style', async (req, res) => {
+app.post('/api/generate-style', imageLimiter, async (req, res) => {
   const { image, style } = req.body;
   if (!style) {
     return res.status(400).json({ error: "Missing style parameters" });
@@ -353,6 +487,18 @@ app.post('/api/salons/:id/reviews', async (req, res) => {
     return res.status(400).json({ error: "Missing rating or review text." });
   }
 
+  const numRating = Number(rating);
+  if (isNaN(numRating) || numRating < 1 || numRating > 5) {
+    return res.status(400).json({ error: "Rating must be a number between 1 and 5." });
+  }
+
+  const sanitizedReview = sanitizeInput(review);
+  const sanitizedAuthor = sanitizeInput(authorName || "Anonymous User");
+
+  if (sanitizedReview.length > 1000) {
+    return res.status(400).json({ error: "Review text must be under 1000 characters." });
+  }
+
   try {
     const db = await getDb();
     const salons = db.salons || [];
@@ -368,9 +514,9 @@ app.post('/api/salons/:id/reviews', async (req, res) => {
     }
     
     const newReview = {
-      author: authorName || "Anonymous User",
-      rating: Number(rating),
-      content: review,
+      author: sanitizedAuthor,
+      rating: numRating,
+      content: sanitizedReview,
       date: new Date().toLocaleDateString()
     };
     
@@ -379,12 +525,12 @@ app.post('/api/salons/:id/reviews', async (req, res) => {
     // Increment total reviews count
     salon.reviews += 1;
     // Calculate new average rating
-    salon.rating = Number(((salon.rating * (salon.reviews - 1) + Number(rating)) / salon.reviews).toFixed(1));
+    salon.rating = Number(((salon.rating * (salon.reviews - 1) + numRating) / salon.reviews).toFixed(1));
 
     // Call Gemini to analyze sentiment and update the Pros/Cons insights
     if (ai) {
       const prompt = 
-        `Analyze the new review for salon "${salon.name}": "${review}" (Rating: ${rating}/5). ` +
+        `Analyze the new review for salon "${salon.name}": "${sanitizedReview}" (Rating: ${numRating}/5). ` +
         `Current Pros: ${JSON.stringify(salon.aiSummary.pros)}. ` +
         `Current Cons: ${JSON.stringify(salon.aiSummary.cons)}. ` +
         `Based on this new review, update the pros and cons list to reflect customer sentiment. ` +
@@ -405,10 +551,10 @@ app.post('/api/salons/:id/reviews', async (req, res) => {
       }
     } else {
       // Offline fallback: append review snippet to Pros/Cons list
-      if (Number(rating) >= 4) {
-        salon.aiSummary.pros.push(review.substring(0, 35) + "...");
+      if (numRating >= 4) {
+        salon.aiSummary.pros.push(sanitizedReview.substring(0, 35) + "...");
       } else {
-        salon.aiSummary.cons.push(review.substring(0, 35) + "...");
+        salon.aiSummary.cons.push(sanitizedReview.substring(0, 35) + "...");
       }
     }
 
@@ -423,17 +569,23 @@ app.post('/api/salons/:id/reviews', async (req, res) => {
   }
 });
 
-// Helper to hash password
-const hashPassword = (password: string) => {
-  return crypto.createHash('sha256').update(password).digest('hex');
-};
-
 // POST /api/auth/register
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   const { name, email, password } = req.body;
   if (!name || !email || !password) {
     return res.status(400).json({ error: "Missing required fields: name, email, password" });
   }
+
+  if (!validateEmail(email)) {
+    return res.status(400).json({ error: "Invalid email address format." });
+  }
+
+  if (password.length < 8) {
+    return res.status(400).json({ error: "Password must be at least 8 characters long." });
+  }
+
+  const sanitizedName = sanitizeInput(name);
+
   try {
     const db = await getDb();
     if (!db.users) db.users = [];
@@ -443,18 +595,21 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ error: "A user with this email address already exists." });
     }
     
+    const salt = generateSalt();
     const newUser = {
       uid: `uid_${Math.floor(100000 + Math.random() * 900000)}`,
       email: email.toLowerCase(),
-      displayName: name,
-      passwordHash: hashPassword(password)
+      displayName: sanitizedName,
+      salt: salt,
+      passwordHash: hashPassword(password, salt)
     };
     
     db.users.push(newUser);
     await saveDb(db);
     
-    const { passwordHash, ...userResponse } = newUser;
-    res.json(userResponse);
+    const token = signToken({ uid: newUser.uid, email: newUser.email });
+    const { passwordHash, salt: _, ...userResponse } = newUser as any;
+    res.json({ ...userResponse, token });
   } catch (error: any) {
     console.error("Error in registration:", error);
     res.status(500).json({ error: error.message || "Internal server error" });
@@ -462,7 +617,7 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 // POST /api/auth/login
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
     return res.status(400).json({ error: "Missing email or password" });
@@ -472,12 +627,34 @@ app.post('/api/auth/login', async (req, res) => {
     if (!db.users) db.users = [];
     
     const user = db.users.find((u: any) => u.email.toLowerCase() === email.toLowerCase());
-    if (!user || user.passwordHash !== hashPassword(password)) {
+    if (!user) {
+      return res.status(400).json({ error: "Invalid email or password." });
+    }
+
+    let isPasswordCorrect = false;
+    if (user.salt) {
+      isPasswordCorrect = user.passwordHash === hashPassword(password, user.salt);
+    } else {
+      // Legacy unsalted sha256 compatibility fallback
+      const legacyHash = crypto.createHash('sha256').update(password).digest('hex');
+      isPasswordCorrect = user.passwordHash === legacyHash;
+      
+      // Auto-migrate to secure salted hash on successful login
+      if (isPasswordCorrect) {
+        user.salt = generateSalt();
+        user.passwordHash = hashPassword(password, user.salt);
+        await saveDb(db);
+        console.log(`Successfully migrated legacy user ${user.email} to salted PBKDF2.`);
+      }
+    }
+
+    if (!isPasswordCorrect) {
       return res.status(400).json({ error: "Invalid email or password." });
     }
     
-    const { passwordHash, ...userResponse } = user;
-    res.json(userResponse);
+    const token = signToken({ uid: user.uid, email: user.email });
+    const { passwordHash, salt: _, ...userResponse } = user;
+    res.json({ ...userResponse, token });
   } catch (error: any) {
     console.error("Error in login:", error);
     res.status(500).json({ error: error.message || "Internal server error" });
@@ -485,7 +662,7 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // GET /api/users/:userId/wishlist
-app.get('/api/users/:userId/wishlist', async (req, res) => {
+app.get('/api/users/:userId/wishlist', authenticateUser, async (req, res) => {
   try {
     const db = await getDb();
     const wishlist = (db.wishlists && db.wishlists[req.params.userId]) || [];
@@ -497,7 +674,7 @@ app.get('/api/users/:userId/wishlist', async (req, res) => {
 });
 
 // POST /api/users/:userId/wishlist
-app.post('/api/users/:userId/wishlist', async (req, res) => {
+app.post('/api/users/:userId/wishlist', authenticateUser, async (req, res) => {
   const { wishlist } = req.body;
   if (!Array.isArray(wishlist)) {
     return res.status(400).json({ error: "Wishlist must be an array" });
@@ -515,7 +692,7 @@ app.post('/api/users/:userId/wishlist', async (req, res) => {
 });
 
 // GET /api/users/:userId/bookings
-app.get('/api/users/:userId/bookings', async (req, res) => {
+app.get('/api/users/:userId/bookings', authenticateUser, async (req, res) => {
   try {
     const db = await getDb();
     const bookings = (db.bookings && db.bookings[req.params.userId]) || [];
@@ -527,7 +704,7 @@ app.get('/api/users/:userId/bookings', async (req, res) => {
 });
 
 // POST /api/users/:userId/bookings
-app.post('/api/users/:userId/bookings', async (req, res) => {
+app.post('/api/users/:userId/bookings', authenticateUser, async (req, res) => {
   const { bookings } = req.body;
   if (!Array.isArray(bookings)) {
     return res.status(400).json({ error: "Bookings must be an array" });
@@ -552,7 +729,7 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
   app.listen(port, () => {
     console.log(`GlowAI backend server running on port ${port}`);
   });

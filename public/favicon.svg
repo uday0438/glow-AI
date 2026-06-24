@@ -1,5 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#EAB308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z" fill="#EAB308" fill-opacity="0.15"/>
-  <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5Z" fill="#EAB308" fill-opacity="0.15"/>
-  <path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" fill="#EAB308" fill-opacity="0.15"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Background Radial Gradient -->
+    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+      <stop offset="0%" stop-color="#EAB308" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Gold Metallic Linear Gradient -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#CA8A04"/>
+      <stop offset="100%" stop-color="#854D0E"/>
+    </linearGradient>
+    <linearGradient id="silverGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#A1A1AA"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Subtle background glow -->
+  <circle cx="256" cy="256" r="230" fill="url(#glowGrad)"/>
+  
+  <!-- Main Styled "G" & Sparkle Logo -->
+  <g transform="translate(4,4)">
+    <!-- Sleek outer crescent/orbit representing 'G' -->
+    <path d="M 380,256 A 124,124 0 1,0 236,376 M 256,132 A 124,124 0 0,1 360,190" 
+          stroke="url(#goldGrad)" 
+          stroke-width="32" 
+          stroke-linecap="round" 
+          fill="none" 
+          filter="drop-shadow(0px 0px 15px rgba(234, 179, 8, 0.5))"/>
+    
+    <!-- Elegant core Sparkle in center representing AI / Glow -->
+    <path d="M 256,160 L 270,225 L 335,239 L 270,253 L 256,318 L 242,253 L 177,239 L 242,225 Z" 
+          fill="url(#silverGrad)"
+          filter="drop-shadow(0px 0px 10px rgba(255, 255, 255, 0.8))"/>
+  </g>
 </svg>

@@ -12,6 +12,7 @@ import { LoadingScreen } from "./components/LoadingScreen";
 import { HairstyleSimulator } from "./components/HairstyleSimulator";
 import { PricePredictor } from "./components/PricePredictor";
 import { FAQ } from "./components/FAQ";
+import { AboutGlowAI } from "./components/AboutGlowAI";
 import { ViewState } from "./types";
 import { SALONS, TRENDING_SEARCHES } from "./data";
 import { motion, AnimatePresence } from "motion/react";
@@ -49,6 +50,7 @@ export default function App() {
   const [selectedSalonId, setSelectedSalonId] = useState<string>("s1");
   const [salons, setSalons] = useState<any[]>(SALONS);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   // Geolocation and custom toast state variables
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -316,6 +318,7 @@ export default function App() {
           currentUser={currentUser}
           onSignInClick={() => { setAuthMode("signin"); setAuthError(null); setShowSignInModal(true); }}
           onSignOut={handleSignOut}
+          view={view}
         />
       )}
       
@@ -332,7 +335,121 @@ export default function App() {
                 <Hero setView={setView} />
                 
                 {/* Trend Dashboard & Recommendations */}
-                <section id="explore" className="py-24 px-6 max-w-7xl mx-auto">
+                <section id="explore" className="py-24 px-4 md:px-[96px] max-w-none">
+                  {/* Popular Services Section */}
+                  <div className="mb-24">
+                    <div className="space-y-3 mb-10">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/20 text-gold-300 text-xs font-semibold uppercase tracking-wider">
+                        <span>What are you looking for?</span>
+                      </div>
+                      <h2 className="text-3xl md:text-5xl font-display font-semibold text-white">Popular Services</h2>
+                      <p className="text-zinc-400 text-sm md:text-base max-w-2xl font-light leading-relaxed">
+                        From quick blow-dries to full bridal packages — find it all on <span className="text-gold-400 font-semibold tracking-wide">Glow AI</span>
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                      {[
+                        { name: "Haircut & Style", count: 148, emoji: "💇‍♀️" },
+                        { name: "Bridal Makeup", count: 64, emoji: "💄" },
+                        { name: "Facial & Skin", count: 112, emoji: "🧴" },
+                        { name: "Nail Art", count: 89, emoji: "💅" },
+                        { name: "Hair Spa", count: 76, emoji: "🧖‍♀️" },
+                        { name: "Massage & Spa", count: 52, emoji: "💆‍♀️" },
+                        { name: "Hair Colour", count: 130, emoji: "🎨" },
+                        { name: "Waxing & Threading", count: 160, emoji: "✨" },
+                      ].map((cat) => (
+                        <motion.div
+                          key={cat.name}
+                          whileHover={{ y: -6, scale: 1.02, borderColor: "rgba(234,179,8,0.4)" }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => {
+                            if (selectedCategory === cat.name) {
+                              setSelectedCategory(null);
+                            } else {
+                              setSelectedCategory(cat.name);
+                            }
+                          }}
+                          className={`glass-panel p-6 rounded-3xl border cursor-pointer transition-all duration-300 relative overflow-hidden group ${
+                            selectedCategory === cat.name 
+                              ? 'border-gold-500 bg-gold-500/10 shadow-[0_0_25px_rgba(234,179,8,0.2)]' 
+                              : 'border-white/5 bg-zinc-900/30 hover:border-gold-500/30'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-4">
+                            <span className="text-3xl filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] group-hover:scale-110 transition-transform duration-300">{cat.emoji}</span>
+                            {selectedCategory === cat.name && (
+                              <span className="w-2.5 h-2.5 rounded-full bg-gold-400 animate-pulse shadow-[0_0_10px_rgba(234,179,8,1)]" />
+                            )}
+                          </div>
+                          <h4 className="text-base font-semibold text-white group-hover:text-gold-300 transition-colors">{cat.name}</h4>
+                          <p className="text-[11px] text-zinc-500 font-semibold tracking-wider uppercase mt-1.5">{cat.count} salons</p>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* How Glow AI Works Section */}
+                  <div className="mb-24 py-12 border-t border-white/5">
+                    <div className="text-center space-y-3 mb-16">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/20 text-gold-300 text-xs font-semibold uppercase tracking-wider">
+                        <span>Simple as 1-2-3</span>
+                      </div>
+                      <h2 className="text-3xl md:text-5xl font-display font-semibold text-white">How Glow AI Works</h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                      {[
+                        {
+                          step: "1",
+                          emoji: "🔍",
+                          title: "Search & Discover",
+                          desc: "Browse salons by area, service or rating. Filter to find your perfect match."
+                        },
+                        {
+                          step: "2",
+                          emoji: "🗓️",
+                          title: "Pick a Slot",
+                          desc: "See real-time availability and choose a time that works for you."
+                        },
+                        {
+                          step: "3",
+                          emoji: "📲",
+                          title: "Book Instantly",
+                          desc: "Confirm your booking in seconds. Get a WhatsApp confirmation immediately."
+                        },
+                        {
+                          step: "4",
+                          emoji: "✨",
+                          title: "Glow Up!",
+                          desc: "Walk in, get pampered, and leave looking absolutely stunning."
+                        }
+                      ].map((item, i) => (
+                        <motion.div
+                          key={item.step}
+                          initial={{ opacity: 0, y: 30 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true }}
+                          transition={{ delay: i * 0.1, duration: 0.5 }}
+                          whileHover={{ y: -8, transition: { duration: 0.2 } }}
+                          className="glass-panel p-8 rounded-3xl border border-white/5 bg-zinc-900/20 relative group hover:border-gold-500/20 transition-all duration-300 flex flex-col items-center text-center"
+                        >
+                          {/* Step Number Badge */}
+                          <div className="absolute top-4 right-6 text-5xl font-display font-black text-white/5 group-hover:text-gold-500/10 transition-colors pointer-events-none select-none">
+                            {item.step.padStart(2, '0')}
+                          </div>
+                          
+                          <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl mb-6 shadow-inner group-hover:bg-gold-500/10 group-hover:border-gold-500/20 transition-colors">
+                            {item.emoji}
+                          </div>
+                          
+                          <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-gold-300 transition-colors">{item.title}</h3>
+                          <p className="text-xs text-zinc-400 leading-relaxed font-light">{item.desc}</p>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Trends */}
                   <div className="mb-20">
                     <div className="flex items-center gap-3 mb-8">
@@ -361,7 +478,20 @@ export default function App() {
                   {/* Top Salons */}
                   <div>
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-                      <h2 className="text-3xl md:text-5xl font-display">Curated for You</h2>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <h2 className="text-3xl md:text-5xl font-display">Curated for You</h2>
+                        {selectedCategory && (
+                          <motion.button
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            onClick={() => setSelectedCategory(null)}
+                            className="px-3.5 py-1.5 bg-gold-500/10 border border-gold-500/30 text-gold-300 hover:bg-gold-500/20 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <span>Filter: {selectedCategory}</span>
+                            <span className="text-gold-400/70 hover:text-gold-300">×</span>
+                          </motion.button>
+                        )}
+                      </div>
                       <button
                         onClick={() => setShowQuickMatchOnly(!showQuickMatchOnly)}
                         className={`px-5 py-2.5 rounded-full border text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer ${
@@ -376,7 +506,39 @@ export default function App() {
                     </div>
 
                     {(() => {
-                      const visibleSalons = salons.filter(salon => !showQuickMatchOnly || localStorage.getItem("glow_ai_recommended_id") === salon.id);
+                      const visibleSalons = salons.filter(salon => {
+                        if (showQuickMatchOnly && localStorage.getItem("glow_ai_recommended_id") !== salon.id) {
+                          return false;
+                        }
+                        if (selectedCategory) {
+                          const cat = selectedCategory.toLowerCase();
+                          if (cat === "haircut & style") {
+                            return salon.services.some(s => s.category === "Hair" || s.name.toLowerCase().includes("haircut") || s.name.toLowerCase().includes("style"));
+                          }
+                          if (cat === "bridal makeup") {
+                            return salon.services.some(s => s.category === "Makeup" || s.name.toLowerCase().includes("bridal") || s.name.toLowerCase().includes("makeup"));
+                          }
+                          if (cat === "facial & skin") {
+                            return salon.services.some(s => s.category === "Skin" || s.name.toLowerCase().includes("facial") || s.name.toLowerCase().includes("skin"));
+                          }
+                          if (cat === "nail art") {
+                            return salon.services.some(s => s.category === "Nails" || s.name.toLowerCase().includes("nail") || s.name.toLowerCase().includes("extensions"));
+                          }
+                          if (cat === "hair spa") {
+                            return salon.services.some(s => s.name.toLowerCase().includes("spa") || s.name.toLowerCase().includes("keratin"));
+                          }
+                          if (cat === "massage & spa") {
+                            return salon.services.some(s => s.category === "Spa" || s.name.toLowerCase().includes("massage") || s.name.toLowerCase().includes("spa"));
+                          }
+                          if (cat === "hair colour") {
+                            return salon.services.some(s => s.name.toLowerCase().includes("color") || s.name.toLowerCase().includes("colour") || s.name.toLowerCase().includes("balayage"));
+                          }
+                          if (cat === "waxing & threading") {
+                            return salon.services.some(s => s.name.toLowerCase().includes("wax") || s.name.toLowerCase().includes("thread"));
+                          }
+                        }
+                        return true;
+                      });
                       if (showQuickMatchOnly && visibleSalons.length === 0) {
                         return (
                           <div className="glass-panel p-12 rounded-[2.5rem] text-center max-w-xl mx-auto my-12 space-y-4">
@@ -566,6 +728,9 @@ export default function App() {
                 
                 {/* FAQ Section */}
                 <FAQ />
+
+                {/* About Glow AI Section */}
+                <AboutGlowAI />
               </motion.div>
             )}
  
@@ -747,6 +912,44 @@ export default function App() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Floating GenZ-Style Mobile Bottom Navigation Bar */}
+      {!isLoading && (
+        <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-luxury-dark/95 backdrop-blur-xl border border-white/10 rounded-2xl py-2.5 px-4 flex justify-around items-center z-50 shadow-[0_20px_50px_rgba(0,0,0,0.8)] md:hidden">
+          {[
+            { id: "home", label: "Explore", icon: Compass },
+            { id: "quiz", label: "AI Match", icon: Sparkles },
+            { id: "simulator", label: "Simulator", icon: Wand2 },
+            { id: "price_predictor", label: "Pricing", icon: TrendingUp },
+            { id: "wishlist", label: "Wishlist", icon: Heart },
+          ].map((item) => {
+            const Icon = item.icon;
+            const isActive = view === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setView(item.id as ViewState)}
+                className="flex flex-col items-center gap-1 py-1 px-3 relative transition-all duration-300 cursor-pointer"
+                aria-label={item.label}
+              >
+                <div className={`p-1.5 rounded-xl transition-all duration-300 ${isActive ? 'bg-gold-500 text-black scale-110 shadow-lg shadow-gold-500/20' : 'text-zinc-400 hover:text-white'}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className={`text-[9px] font-medium tracking-wide transition-all ${isActive ? 'text-gold-300 font-bold' : 'text-zinc-500'}`}>
+                  {item.label}
+                </span>
+                {isActive && (
+                  <motion.div
+                    layoutId="activeTabGlow"
+                    className="absolute -top-1 w-1 h-1 rounded-full bg-gold-400"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }

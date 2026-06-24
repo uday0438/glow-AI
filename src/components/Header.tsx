@@ -6,12 +6,14 @@ export function Header({
   setView,
   currentUser,
   onSignInClick,
-  onSignOut
+  onSignOut,
+  view
 }: { 
   setView: (v: ViewState) => void,
   currentUser: any,
   onSignInClick: () => void,
-  onSignOut: () => void
+  onSignOut: () => void,
+  view: ViewState
 }) {
   return (
     <motion.header
@@ -23,6 +25,10 @@ export function Header({
       <div 
         className="flex items-center gap-2 cursor-pointer group"
         onClick={() => setView("home")}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { setView("home"); } }}
+        aria-label="Glow AI Home"
       >
         <Sparkles className="w-5 h-5 text-gold-400 group-hover:text-gold-300 transition-colors" />
         <span className="font-display text-xl tracking-wide font-semibold text-white">
@@ -30,12 +36,42 @@ export function Header({
         </span>
       </div>
       
-      <nav className="hidden md:flex items-center gap-6 text-sm font-medium tracking-wide text-zinc-300">
-        <button onClick={() => setView("home")} className="hover:text-gold-400 transition-colors cursor-pointer">Find Salons</button>
-        <button onClick={() => setView("quiz")} className="hover:text-gold-400 transition-colors cursor-pointer">AI Match</button>
-        <button onClick={() => setView("simulator")} className="hover:text-gold-400 transition-colors cursor-pointer">AI Simulator</button>
-        <button onClick={() => setView("price_predictor")} className="hover:text-gold-400 transition-colors cursor-pointer">Price Predictor</button>
-        <button onClick={() => setView("wishlist")} className="hover:text-gold-400 transition-colors cursor-pointer">Wishlist</button>
+      <nav className="hidden md:flex items-center gap-6 text-sm font-medium tracking-wide text-zinc-300" role="navigation" aria-label="Main Navigation">
+        <button 
+          onClick={() => setView("home")} 
+          aria-current={view === "home" ? "page" : undefined}
+          className={`hover:text-gold-400 transition-colors cursor-pointer ${view === "home" ? "text-gold-400 font-semibold" : ""}`}
+        >
+          Find Salons
+        </button>
+        <button 
+          onClick={() => setView("quiz")} 
+          aria-current={view === "quiz" ? "page" : undefined}
+          className={`hover:text-gold-400 transition-colors cursor-pointer ${view === "quiz" ? "text-gold-400 font-semibold" : ""}`}
+        >
+          AI Match
+        </button>
+        <button 
+          onClick={() => setView("simulator")} 
+          aria-current={view === "simulator" ? "page" : undefined}
+          className={`hover:text-gold-400 transition-colors cursor-pointer ${view === "simulator" ? "text-gold-400 font-semibold" : ""}`}
+        >
+          AI Simulator
+        </button>
+        <button 
+          onClick={() => setView("price_predictor")} 
+          aria-current={view === "price_predictor" ? "page" : undefined}
+          className={`hover:text-gold-400 transition-colors cursor-pointer ${view === "price_predictor" ? "text-gold-400 font-semibold" : ""}`}
+        >
+          Price Predictor
+        </button>
+        <button 
+          onClick={() => setView("wishlist")} 
+          aria-current={view === "wishlist" ? "page" : undefined}
+          className={`hover:text-gold-400 transition-colors cursor-pointer ${view === "wishlist" ? "text-gold-400 font-semibold" : ""}`}
+        >
+          Wishlist
+        </button>
       </nav>
 
       {currentUser ? (

@@ -7,23 +7,44 @@ import { SALONS } from "../data";
 const QUESTIONS = [
   {
     id: "hair",
-    title: "What is your hair type?",
-    options: ["Straight", "Wavy", "Curly", "Coily"],
+    title: "What is your hair type? 💇‍♀️",
+    options: [
+      { label: "Straight 👩‍🦰", value: "Straight" },
+      { label: "Wavy 👩‍🦱", value: "Wavy" },
+      { label: "Curly 🌀", value: "Curly" },
+      { label: "Coily 🧶", value: "Coily" }
+    ],
   },
   {
     id: "budget",
-    title: "What is your budget per visit?",
-    options: ["₹1000–3000", "₹3000–7000", "₹7000+"],
+    title: "What is your budget per visit? 💰",
+    options: [
+      { label: "₹1000–3000 (Standard) 💵", value: "₹1000–3000" },
+      { label: "₹3000–7000 (Premium) 💳", value: "₹3000–7000" },
+      { label: "₹7000+ (Elite Luxury) 👑", value: "₹7000+" }
+    ],
   },
   {
     id: "occasion",
-    title: "Any special occasion?",
-    options: ["Wedding", "Date Night", "Party", "Corporate Event", "Daily Grooming"],
+    title: "Any special occasion? ✨",
+    options: [
+      { label: "Wedding 👰", value: "Wedding" },
+      { label: "Date Night 🕯️", value: "Date Night" },
+      { label: "Party 🥳", value: "Party" },
+      { label: "Corporate Event 💼", value: "Corporate Event" },
+      { label: "Daily Grooming 🧴", value: "Daily Grooming" }
+    ],
   },
   {
     id: "area",
-    title: "Preferred Area in Bangalore?",
-    options: ["Indiranagar", "Koramangala", "Whitefield", "HSR Layout", "Jayanagar"],
+    title: "Preferred Area in Bangalore? 📍",
+    options: [
+      { label: "Indiranagar 🛍️", value: "Indiranagar" },
+      { label: "Koramangala ☕", value: "Koramangala" },
+      { label: "Whitefield 🏢", value: "Whitefield" },
+      { label: "HSR Layout 🌳", value: "HSR Layout" },
+      { label: "Jayanagar 🏛️", value: "Jayanagar" }
+    ]
   }
 ];
 
@@ -107,15 +128,15 @@ export function AiQuiz({
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  key={opt}
-                  onClick={() => handleSelect(opt)}
+                  key={opt.value}
+                  onClick={() => handleSelect(opt.value)}
                   className={`w-full text-left px-6 py-4 rounded-xl border transition-colors duration-300 ${
-                    answers[QUESTIONS[step].id] === opt 
-                      ? "bg-gold-500/20 border-gold-400 text-gold-300"
+                    answers[QUESTIONS[step].id] === opt.value 
+                      ? "bg-gold-500/20 border-gold-400 text-gold-300 shadow-md shadow-gold-500/5"
                       : "border-white/10 hover:border-white/30 hover:bg-white/5"
                   }`}
                 >
-                  <span className="text-lg">{opt}</span>
+                  <span className="text-lg">{opt.label}</span>
                 </motion.button>
               ))}
             </div>
@@ -166,7 +187,7 @@ export function AiQuiz({
             >
               {getProcessingText()}
             </motion.h3>
-            <p className="text-zinc-400">GlowAI is finding your perfect match</p>
+            <p className="text-zinc-400">Glow AI is finding your perfect match</p>
           </motion.div>
         )}
 

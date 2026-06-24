@@ -5,7 +5,7 @@ import { MessageSquareText, Sparkles, X, Send } from "lucide-react";
 export function AiChat() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: "assistant", content: "Hi! I'm your GlowAI concierge. Looking for a bridal package or just a quick trim?" }
+    { role: "assistant", content: "Hi! I'm your Glow AI concierge. Looking for a bridal package or just a quick trim?" }
   ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -100,7 +100,7 @@ export function AiChat() {
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-medium text-sm">GlowAI Concierge</h4>
+                  <h4 className="font-medium text-sm">Glow AI Concierge</h4>
                   <p className="text-xs text-green-400">Online</p>
                 </div>
               </div>

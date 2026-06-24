@@ -5,7 +5,7 @@ import { HelpCircle, MessageSquareText, ThumbsUp, ThumbsDown, Search } from "luc
 const FAQ_DATA = [
   {
     category: "AI Tools",
-    question: "How does GlowAI choose my perfect salon?",
+    question: "How does Glow AI choose my perfect salon?",
     answer: "Our AI matches you based on over 50 data points including your specific hair/skin type, budget, preferred location, and real customer reviews. It even analyzes the expertise of individual stylists at each luxury salon to ensure a perfect fit."
   },
   {
@@ -16,12 +16,12 @@ const FAQ_DATA = [
   {
     category: "Booking",
     question: "Can I cancel or reschedule my booking?",
-    answer: "Absolutely. All luxury bookings made through GlowAI can be rescheduled or cancelled up to 24 hours before the appointment time with no penalty, ensuring your peace of mind."
+    answer: "Absolutely. All luxury bookings made through Glow AI can be rescheduled or cancelled up to 24 hours before the appointment time with no penalty, ensuring your peace of mind."
   },
   {
     category: "Booking",
     question: "Are these truly luxury and verified salons?",
-    answer: "We only partner with Bangalore's top 5% of salons. Every salon on GlowAI undergoes a rigorous vetting process for hygiene, product quality, ambiance, and staff expertise."
+    answer: "We only partner with Bangalore's top 5% of salons. Every salon on Glow AI undergoes a rigorous vetting process for hygiene, product quality, ambiance, and staff expertise."
   }
 ];
 
@@ -125,7 +125,10 @@ export function FAQ() {
                   >
                     <button
                       onClick={() => setOpenIndex(isOpen ? null : index)}
-                      className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
+                      aria-expanded={isOpen}
+                      aria-controls={`faq-content-${index}`}
+                      id={`faq-btn-${index}`}
+                      className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none cursor-pointer"
                     >
                       <span className="text-lg font-medium text-white pr-8">{faq.question}</span>
                       
@@ -145,6 +148,9 @@ export function FAQ() {
                     <AnimatePresence initial={false}>
                       {isOpen && (
                         <motion.div
+                          id={`faq-content-${index}`}
+                          role="region"
+                          aria-labelledby={`faq-btn-${index}`}
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
